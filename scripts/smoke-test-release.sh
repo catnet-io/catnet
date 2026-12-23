@@ -29,8 +29,13 @@ PACKAGE="catnet_${OS}_${ARCH}.${EXT}"
 WORK="$(mktemp -d)"
 SERVER=""
 cleanup() {
-  [ -z "$SERVER" ] || kill "$SERVER" 2>/dev/null || true
-  rm -rf "$WORK"
+  # Windows does not delete a folder in use, so leave it and end the server first.
+  cd /
+  if [ -n "$SERVER" ]; then
+    kill "$SERVER" 2>/dev/null || true
+    wait "$SERVER" 2>/dev/null || true
+  fi
+  rm -rf "$WORK" || echo "WARNING: could not delete $WORK" >&2
 }
 trap cleanup EXIT
 cd "$WORK"
