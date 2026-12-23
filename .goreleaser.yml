@@ -98,13 +98,16 @@ release:
     ## catnet {{ .Tag }} — {{ .Now.Format "January 2006" }}
 
     > Released on {{ .Now.Format "2006-01-02" }} ·
-    > Engine: [catnet-core](https://github.com/catnet-io/engine)
+    > Engine: [engine](https://github.com/catnet-io/engine)
 
   footer: |
     ---
 
     ### Installation
-
+    {{ if .Prerelease }}
+    This is a release candidate for testing. It is not published to Homebrew or Scoop:
+    download a file below or use `go install`.
+    {{ else }}
     **Homebrew (macOS / Linux):**
     ```bash
     brew install catnet-io/tap/catnet
@@ -115,7 +118,7 @@ release:
     scoop bucket add catnet https://github.com/catnet-io/scoop-bucket
     scoop install catnet
     ```
-
+    {{ end }}
     **Pre-built Binary (Linux / macOS):**
     ```bash
     curl -sSL https://github.com/catnet-io/catnet/releases/download/{{ .Tag }}/catnet_Linux_x86_64.tar.gz \
@@ -123,7 +126,7 @@ release:
     catnet version
     ```
 
-    **Windows Binary:** Download `catnet_Windows_x86_64.zip` from the assets below or install via Scoop.
+    **Windows Binary:** Download `catnet_Windows_x86_64.zip` from the assets below.
 
     **go install:**
     ```bash
@@ -157,7 +160,7 @@ release:
 
     *Found a security issue? Read [SECURITY.md](https://github.com/catnet-io/catnet/blob/main/SECURITY.md) before opening a public issue.*
 
-  # Do not mark as pre-release automatically.
+  # Tags such as v1.2.3-rc.1 become pre-releases.
   prerelease: auto
 
 homebrew_casks:
