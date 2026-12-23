@@ -3,7 +3,7 @@ module github.com/catnet-io/catnet
 go 1.26.5
 
 require (
-	github.com/catnet-io/engine v0.7.0
+	github.com/catnet-io/engine v0.7.1-0.20261223173137-cb7d2e686642
 	github.com/spf13/cobra v1.10.2
 )
 
