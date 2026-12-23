@@ -83,4 +83,3 @@ func TestHumanOutputMissingFields(t *testing.T) {
 		t.Errorf("Detected Mojibake 'â' in human output: %s", outStr)
 	}
 }
-
