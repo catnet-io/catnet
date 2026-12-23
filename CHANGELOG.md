@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- `scan --skip-discovery` tests the ports of every target without checking first whether it is up.
 - Continuous integration runs the tests on Windows and macOS.
 
 ### Changed
@@ -26,6 +27,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The GitHub Pages site in `docs/`. `docs/architecture.md` stays.
 
 ### Fixed
+- Hosts that ignore ping, such as Windows by default, are found through TCP connections and, on Linux and Windows, the neighbour table. Scans also work when the `ping` program is missing.
+- IPv6 targets fail with a clear error instead of being reported as dead, and XML exports include open ports.
 - `catnet export` writes the converted data to stdout instead of stderr, so redirects and pipes work ([#100](https://github.com/catnet-io/catnet/issues/100)).
 - `scan --output` also works with the default format, and an invalid path fails before the scan starts ([#101](https://github.com/catnet-io/catnet/issues/101)).
 - An interrupted or timed-out scan with `--format json` writes the hosts found so far and sets `"incomplete": true` ([#102](https://github.com/catnet-io/catnet/issues/102)).

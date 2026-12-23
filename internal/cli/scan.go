@@ -76,8 +76,12 @@ var scanCmd = &cobra.Command{
 		}
 
 		cfg := engine.DefaultConfig()
+		cfg.SkipDiscovery, _ = cmd.Flags().GetBool("skip-discovery")
 
 		if scanNoPorts {
+			if cfg.SkipDiscovery {
+				return NewExitError(ExitCodeInputError, "--skip-discovery needs ports to test: remove --no-ports.")
+			}
 			cfg.DefaultPorts = []int{}
 		} else if cmd.Flags().Changed("ports") {
 			cfg.DefaultPorts, _ = cmd.Flags().GetIntSlice("ports")
@@ -141,7 +145,6 @@ var scanCmd = &cobra.Command{
 
 const (
 	maxPort      = 65535
-	maxThreads   = 256
 	maxTimeoutMs = 10000
 )
 
@@ -156,7 +159,7 @@ func validateScanConfig(cfg engine.ScanConfig) error {
 		flag       string
 		value, max int
 	}{
-		{"--threads", cfg.MaxThreads, maxThreads},
+		{"--threads", cfg.MaxThreads, engine.MaxAllowedThreads},
 		{"--ping-timeout", cfg.PingTimeoutMs, maxTimeoutMs},
 		{"--port-timeout", cfg.PortTimeoutMs, maxTimeoutMs},
 	} {
@@ -176,5 +179,6 @@ func init() {
 	scanCmd.Flags().StringP("output", "o", "", "Write results to file instead of stdout")
 	scanCmd.Flags().BoolP("quiet", "q", false, "Suppress progress output")
 	scanCmd.Flags().Bool("no-ports", false, "Skip port scanning entirely")
+	scanCmd.Flags().Bool("skip-discovery", false, "Test the ports of every target, even if it does not seem to be up")
 	scanCmd.Flags().String("format", "human", "Output format: json, human")
 }
