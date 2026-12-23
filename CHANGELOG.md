@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - `scan --skip-discovery` tests the ports of every target without checking first whether it is up.
 - Continuous integration runs the tests on Windows and macOS.
+- After a release, the published packages are downloaded and run on Linux, Windows and macOS, on x86_64 and arm64.
 
 ### Changed
 - Invalid ports, thread counts and timeouts now fail with exit code 1 instead of being accepted or silently replaced ([#103](https://github.com/catnet-io/catnet/issues/103)).
