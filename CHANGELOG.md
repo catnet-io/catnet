@@ -20,6 +20,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Invalid ports, thread counts and timeouts now fail with exit code 1 instead of being accepted or silently replaced ([#103](https://github.com/catnet-io/catnet/issues/103)).
 - CI: jobs run with the minimum token permissions, tools are pinned to exact versions, and unformatted code or a drop below the minimum test coverage fails the build.
 - Releases: a tag is refused when it is not SemVer, is not on `main`, or has no changelog section. Release candidates are marked as pre-releases and stay out of Homebrew and Scoop.
+- The website and user documentation moved to [catnet-io.github.io](https://catnet-io.github.io/).
+
+### Removed
+- The GitHub Pages site in `docs/`. `docs/architecture.md` stays.
 
 ### Fixed
 - `catnet export` writes the converted data to stdout instead of stderr, so redirects and pipes work ([#100](https://github.com/catnet-io/catnet/issues/100)).
