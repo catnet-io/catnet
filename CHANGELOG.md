@@ -16,6 +16,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - CI: jobs run with the minimum token permissions, tools are pinned to exact versions, and unformatted code or a drop below the minimum test coverage fails the build.
 - Releases: a tag is refused when it is not SemVer, is not on `main`, or has no changelog section. Release candidates are marked as pre-releases and stay out of Homebrew and Scoop.
+- The website and user documentation moved to [catnet-io.github.io](https://catnet-io.github.io/).
+
+### Removed
+- The GitHub Pages site in `docs/`. `docs/architecture.md` stays.
 
 ### Fixed
 - Fixed CSP inline JavaScript security vulnerability on GitHub Pages landing page (`docs/`) by extracting inline scripts into `docs/assets/js/main.js` and removing `'unsafe-inline'` from the `script-src` directive in `docs/_includes/head-custom.html`.
