@@ -389,6 +389,7 @@ func TestScanInvalidValues(t *testing.T) {
 		{"-t", "257"},
 		{"--ping-timeout", "0"},
 		{"--port-timeout", "10001"},
+		{"--skip-discovery", "--no-ports"},
 	} {
 		t.Run(strings.Join(args, " "), func(t *testing.T) {
 			err := execBinary(append([]string{"scan", "127.0.0.1"}, args...)...).Run()
@@ -396,6 +397,40 @@ func TestScanInvalidValues(t *testing.T) {
 				t.Errorf("Exit code = %d, want %d", code, cli.ExitCodeInputError)
 			}
 		})
+	}
+}
+
+// Without discovery, only an open port proves that a host is up.
+func TestScanSkipDiscovery(t *testing.T) {
+	ln, err := net.Listen("tcp4", "127.0.0.1:0")
+	if err != nil {
+		t.Fatalf("Failed to listen: %v", err)
+	}
+	port := fmt.Sprint(ln.Addr().(*net.TCPAddr).Port)
+
+	alive := func() bool {
+		t.Helper()
+		out, err := execBinary("scan", "127.0.0.1", "--skip-discovery", "-p", port, "-q", "--format", "json").Output()
+		if err != nil {
+			t.Fatalf("scan failed: %v", err)
+		}
+		var report struct {
+			Alive int `json:"alive"`
+		}
+		if err := json.Unmarshal(out, &report); err != nil {
+			t.Fatalf("Invalid JSON: %v", err)
+		}
+		return report.Alive == 1
+	}
+
+	if !alive() {
+		t.Error("Expected a host with an open port to be alive")
+	}
+	if err := ln.Close(); err != nil {
+		t.Fatalf("Failed to close the port: %v", err)
+	}
+	if alive() {
+		t.Error("Expected a host without open ports not to be alive when discovery is skipped")
 	}
 }
 
