@@ -76,8 +76,7 @@ catnet/
 ├── tests/
 │   └── integration_test.go       # End-to-end subprocess integration tests
 └── docs/
-    ├── architecture.md           # This architecture specification
-    └── index.md                  # GitHub Pages documentation portal
+    └── architecture.md           # This architecture specification
 ```
 
 ---

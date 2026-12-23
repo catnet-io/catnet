@@ -22,14 +22,23 @@ type HumanOutput struct {
 	start   time.Time
 }
 
-func NewHumanOutput(noColor, quiet bool) *HumanOutput {
-	fi, err := os.Stdout.Stat()
-	isTTY := err == nil && (fi.Mode()&os.ModeCharDevice) != 0
-	if !isTTY {
+// NewHumanOutput writes the result table to out. Colors are used only when out
+// is a terminal.
+func NewHumanOutput(out io.Writer, noColor, quiet bool) *HumanOutput {
+	if !isTerminal(out) {
 		noColor = true
 	}
 
-	return newHumanOutputWithWriters(os.Stdout, os.Stderr, noColor, quiet)
+	return newHumanOutputWithWriters(out, os.Stderr, noColor, quiet)
+}
+
+func isTerminal(w io.Writer) bool {
+	f, ok := w.(*os.File)
+	if !ok {
+		return false
+	}
+	fi, err := f.Stat()
+	return err == nil && fi.Mode()&os.ModeCharDevice != 0
 }
 
 func newHumanOutputWithWriters(out, errOut io.Writer, noColor, quiet bool) *HumanOutput {

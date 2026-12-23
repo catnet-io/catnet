@@ -67,7 +67,9 @@ var exportCmd = &cobra.Command{
 				return NewExitError(ExitCodeRuntimeError, "Failed to write output file: %v", err)
 			}
 		} else {
-			cmd.Println(string(outBytes))
+			if _, err := fmt.Fprintln(cmd.OutOrStdout(), string(outBytes)); err != nil {
+				return NewExitError(ExitCodeRuntimeError, "Failed to write output: %v", err)
+			}
 		}
 
 		return nil
