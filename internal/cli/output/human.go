@@ -22,14 +22,23 @@ type HumanOutput struct {
 	start   time.Time
 }
 
-func NewHumanOutput(noColor, quiet bool) *HumanOutput {
-	fi, err := os.Stdout.Stat()
-	isTTY := err == nil && (fi.Mode()&os.ModeCharDevice) != 0
-	if !isTTY {
+// NewHumanOutput writes the result table to out. Colors are used only when out
+// is a terminal.
+func NewHumanOutput(out io.Writer, noColor, quiet bool) *HumanOutput {
+	if !isTerminal(out) {
 		noColor = true
 	}
 
-	return newHumanOutputWithWriters(os.Stdout, os.Stderr, noColor, quiet)
+	return newHumanOutputWithWriters(out, os.Stderr, noColor, quiet)
+}
+
+func isTerminal(w io.Writer) bool {
+	f, ok := w.(*os.File)
+	if !ok {
+		return false
+	}
+	fi, err := f.Stat()
+	return err == nil && fi.Mode()&os.ModeCharDevice != 0
 }
 
 func newHumanOutputWithWriters(out, errOut io.Writer, noColor, quiet bool) *HumanOutput {
@@ -63,11 +72,11 @@ func (h *HumanOutput) HandleEvent(event engine.ScanEvent, total int) {
 		if event.Device == nil {
 			return
 		}
-		
+
 		status := "DEAD"
 		colorStart := ""
 		colorEnd := ""
-		
+
 		if event.Device.IsAlive {
 			status = "ALIVE"
 			if !h.noColor {
@@ -103,7 +112,7 @@ func (h *HumanOutput) HandleEvent(event engine.ScanEvent, total int) {
 			fmt.Fprint(h.errOut, "\r                                        \r")
 		}
 
-		fmt.Fprintf(h.writer, "  %s\t%s\t%s\t%s%s%s\t%s\n", 
+		fmt.Fprintf(h.writer, "  %s\t%s\t%s\t%s%s%s\t%s\n",
 			event.Device.IP, hostname, mac, colorStart, status, colorEnd, ports)
 		_ = h.writer.Flush()
 

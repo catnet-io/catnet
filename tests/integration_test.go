@@ -3,6 +3,7 @@ package tests
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net"
 	"os"
@@ -109,7 +110,7 @@ func TestScanOutputJSON(t *testing.T) {
 	if err := json.Unmarshal(out, &data); err != nil {
 		t.Fatalf("Output is not valid JSON: %v\nOutput was: %s", err, out)
 	}
-	
+
 	if ver, ok := data["schemaVersion"].(string); !ok || ver != "2.0.0" {
 		t.Errorf("Expected schemaVersion 2.0.0, got %v", ver)
 	}
@@ -150,7 +151,7 @@ func TestScanCancelledByContext(t *testing.T) {
 	cmd := execBinary("scan", "10.0.0.1-10.0.255.255", "--ping-timeout", "1000")
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr
-	
+
 	if err := cmd.Start(); err != nil {
 		t.Fatalf("Failed to start: %v", err)
 	}
@@ -162,11 +163,11 @@ func TestScanCancelledByContext(t *testing.T) {
 	}()
 
 	err := cmd.Wait()
-	
+
 	if err == nil {
 		t.Fatalf("Expected error due to cancellation")
 	}
-	
+
 	if exitErr, ok := err.(*exec.ExitError); ok {
 		if exitErr.ExitCode() != cli.ExitCodeInterrupted {
 			t.Errorf("Expected ExitCodeInterrupted (%d), got %v\nStderr: %s", cli.ExitCodeInterrupted, exitErr.ExitCode(), stderr.String())
@@ -182,7 +183,7 @@ func TestScanInvalidTarget(t *testing.T) {
 	if err == nil {
 		t.Fatalf("Expected error for invalid target")
 	}
-	
+
 	if exitErr, ok := err.(*exec.ExitError); ok {
 		if exitErr.ExitCode() != cli.ExitCodeInputError {
 			t.Errorf("Expected ExitCodeInputError (%d), got %v", cli.ExitCodeInputError, exitErr.ExitCode())
@@ -224,7 +225,7 @@ func TestExportXMLFromJSON(t *testing.T) {
 func TestExportCSVFromJSON(t *testing.T) {
 	tmpDir := t.TempDir()
 	jsonPath := filepath.Join(tmpDir, "input.json")
-	
+
 	jsonBytes, err := os.ReadFile("../testdata/expected_output.json")
 	if err != nil {
 		t.Fatalf("Failed to read testdata: %v", err)
@@ -233,8 +234,9 @@ func TestExportCSVFromJSON(t *testing.T) {
 		t.Fatalf("Failed to write temp file: %v", err)
 	}
 
+	// Output reads only stdout: redirects and pipes must receive the data.
 	cmd := execBinary("export", jsonPath, "--format", "csv")
-	out, err := cmd.CombinedOutput()
+	out, err := cmd.Output()
 	if err != nil {
 		t.Fatalf("Expected nil error, got %v: %s", err, out)
 	}
@@ -334,7 +336,103 @@ func TestVersionOutput(t *testing.T) {
 	}
 }
 
+func exitCode(t *testing.T, err error) int {
+	t.Helper()
+	var exitErr *exec.ExitError
+	if err == nil {
+		return cli.ExitCodeSuccess
+	}
+	if !errors.As(err, &exitErr) {
+		t.Fatalf("Expected ExitError, got %v", err)
+	}
+	return exitErr.ExitCode()
+}
 
+func TestScanOutputFile(t *testing.T) {
+	for _, format := range []string{"human", "json"} {
+		t.Run(format, func(t *testing.T) {
+			path := filepath.Join(t.TempDir(), "result")
+			out, err := execBinary("scan", "127.0.0.1", "--no-ports", "-q", "--format", format, "-o", path).Output()
+			if err != nil {
+				t.Fatalf("scan failed: %v", err)
+			}
+			if len(out) != 0 {
+				t.Errorf("Expected empty stdout, got: %s", out)
+			}
+			data, err := os.ReadFile(path)
+			if err != nil {
+				t.Fatalf("Output file was not written: %v", err)
+			}
+			if !bytes.Contains(data, []byte("127.0.0.1")) {
+				t.Errorf("Output file has no result: %s", data)
+			}
+		})
+	}
+}
 
+func TestScanOutputFileInvalidPath(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "missing", "result")
+	err := execBinary("scan", "127.0.0.1", "-o", path).Run()
+	if code := exitCode(t, err); code != cli.ExitCodeInputError {
+		t.Errorf("Exit code = %d, want %d", code, cli.ExitCodeInputError)
+	}
+}
 
+func TestScanInvalidValues(t *testing.T) {
+	for _, args := range [][]string{
+		{"-p", "99999"},
+		{"-p", "0"},
+		{"-p=-5"},
+		{"-t", "0"},
+		{"-t", "257"},
+		{"--ping-timeout", "0"},
+		{"--port-timeout", "10001"},
+	} {
+		t.Run(strings.Join(args, " "), func(t *testing.T) {
+			err := execBinary(append([]string{"scan", "127.0.0.1"}, args...)...).Run()
+			if code := exitCode(t, err); code != cli.ExitCodeInputError {
+				t.Errorf("Exit code = %d, want %d", code, cli.ExitCodeInputError)
+			}
+		})
+	}
+}
 
+func TestInterruptedScanKeepsResults(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("Signal testing is unreliable on Windows")
+	}
+	path := filepath.Join(t.TempDir(), "partial.json")
+	// The first target answers at once, and the others keep the scan running.
+	cmd := execBinary("scan", "127.0.0.1,10.0.0.0/16", "--no-ports", "-q", "-t", "1",
+		"--ping-timeout", "10000", "--format", "json", "-o", path)
+	if err := cmd.Start(); err != nil {
+		t.Fatalf("Failed to start: %v", err)
+	}
+	time.Sleep(time.Second)
+	if err := cmd.Process.Signal(os.Interrupt); err != nil {
+		t.Fatalf("Failed to interrupt: %v", err)
+	}
+	if code := exitCode(t, cmd.Wait()); code != cli.ExitCodeInterrupted {
+		t.Errorf("Exit code = %d, want %d", code, cli.ExitCodeInterrupted)
+	}
+
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatalf("Partial results were not written: %v", err)
+	}
+	var report struct {
+		Incomplete bool `json:"incomplete"`
+		Devices    []struct {
+			IP string `json:"ip"`
+		} `json:"devices"`
+	}
+	if err := json.Unmarshal(data, &report); err != nil {
+		t.Fatalf("Partial results are not valid JSON: %v", err)
+	}
+	if !report.Incomplete {
+		t.Error("Expected the report to be marked as incomplete")
+	}
+	if len(report.Devices) == 0 || report.Devices[0].IP != "127.0.0.1" {
+		t.Errorf("Expected the first host in the partial report, got %+v", report.Devices)
+	}
+}
