@@ -23,6 +23,7 @@ case "${ARCH:-$(uname -m)}" in
   arm64 | aarch64) ARCH=arm64 ;;
   *) fail "unsupported processor: ${ARCH:-$(uname -m)}" ;;
 esac
+PYTHON="$(command -v python3 || command -v python)" || fail "Python is needed for this test"
 PACKAGE="catnet_${OS}_${ARCH}.${EXT}"
 
 WORK="$(mktemp -d)"
@@ -40,14 +41,14 @@ curl -sSfLO --retry 3 "$BASE_URL/checksums.txt"
 grep -F "  $PACKAGE" checksums.txt >expected.txt || fail "checksums.txt does not list $PACKAGE"
 if command -v sha256sum >/dev/null; then sha256sum -c expected.txt; else shasum -a 256 -c expected.txt; fi
 
-if [ "$EXT" = zip ]; then unzip -q "$PACKAGE"; else tar xzf "$PACKAGE"; fi
+# Git Bash on Windows has no unzip.
+if [ "$EXT" = zip ]; then "$PYTHON" -m zipfile -e "$PACKAGE" .; else tar xzf "$PACKAGE"; fi
 
 VERSION="$("./$BIN" version)"
 echo "$VERSION"
 [[ "$VERSION" == "catnet/${TAG#v} "* ]] || fail "the program does not report version ${TAG#v}"
 
 # A small server on this computer gives the scan one port that is certainly open.
-PYTHON="$(command -v python3 || command -v python)" || fail "Python is needed for the test server"
 "$PYTHON" -c '
 import socket, time
 s = socket.create_server(("127.0.0.1", 0), backlog=16)
