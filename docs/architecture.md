@@ -77,8 +77,6 @@ catnet/
 │   └── integration_test.go       # End-to-end subprocess integration tests
 └── docs/
     ├── architecture.md           # This architecture specification
-    ├── audit_202606.md           # Historical June 2026 technical audit
-    ├── audit_202609.md           # September 2026 technical audit
     └── index.md                  # GitHub Pages documentation portal
 ```
 
