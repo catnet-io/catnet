@@ -109,7 +109,7 @@ func TestScanOutputJSON(t *testing.T) {
 	if err := json.Unmarshal(out, &data); err != nil {
 		t.Fatalf("Output is not valid JSON: %v\nOutput was: %s", err, out)
 	}
-	
+
 	if ver, ok := data["schemaVersion"].(string); !ok || ver != "2.0.0" {
 		t.Errorf("Expected schemaVersion 2.0.0, got %v", ver)
 	}
@@ -150,7 +150,7 @@ func TestScanCancelledByContext(t *testing.T) {
 	cmd := execBinary("scan", "10.0.0.1-10.0.255.255", "--ping-timeout", "1000")
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr
-	
+
 	if err := cmd.Start(); err != nil {
 		t.Fatalf("Failed to start: %v", err)
 	}
@@ -162,11 +162,11 @@ func TestScanCancelledByContext(t *testing.T) {
 	}()
 
 	err := cmd.Wait()
-	
+
 	if err == nil {
 		t.Fatalf("Expected error due to cancellation")
 	}
-	
+
 	if exitErr, ok := err.(*exec.ExitError); ok {
 		if exitErr.ExitCode() != cli.ExitCodeInterrupted {
 			t.Errorf("Expected ExitCodeInterrupted (%d), got %v\nStderr: %s", cli.ExitCodeInterrupted, exitErr.ExitCode(), stderr.String())
@@ -182,7 +182,7 @@ func TestScanInvalidTarget(t *testing.T) {
 	if err == nil {
 		t.Fatalf("Expected error for invalid target")
 	}
-	
+
 	if exitErr, ok := err.(*exec.ExitError); ok {
 		if exitErr.ExitCode() != cli.ExitCodeInputError {
 			t.Errorf("Expected ExitCodeInputError (%d), got %v", cli.ExitCodeInputError, exitErr.ExitCode())
@@ -200,7 +200,7 @@ func TestExportXMLFromJSON(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Failed to read testdata: %v", err)
 	}
-	if err := os.WriteFile(jsonPath, jsonBytes, 0644); err != nil {
+	if err := os.WriteFile(jsonPath, jsonBytes, 0600); err != nil {
 		t.Fatalf("Failed to write temp file: %v", err)
 	}
 
@@ -224,12 +224,12 @@ func TestExportXMLFromJSON(t *testing.T) {
 func TestExportCSVFromJSON(t *testing.T) {
 	tmpDir := t.TempDir()
 	jsonPath := filepath.Join(tmpDir, "input.json")
-	
+
 	jsonBytes, err := os.ReadFile("../testdata/expected_output.json")
 	if err != nil {
 		t.Fatalf("Failed to read testdata: %v", err)
 	}
-	if err := os.WriteFile(jsonPath, jsonBytes, 0644); err != nil {
+	if err := os.WriteFile(jsonPath, jsonBytes, 0600); err != nil {
 		t.Fatalf("Failed to write temp file: %v", err)
 	}
 
@@ -260,7 +260,7 @@ func TestExportInvalidInputFile(t *testing.T) {
 func TestExportInvalidJSON(t *testing.T) {
 	tmpDir := t.TempDir()
 	badPath := filepath.Join(tmpDir, "bad.json")
-	if err := os.WriteFile(badPath, []byte("{invalid json}"), 0644); err != nil {
+	if err := os.WriteFile(badPath, []byte("{invalid json}"), 0600); err != nil {
 		t.Fatalf("Failed to write temp file: %v", err)
 	}
 
@@ -283,7 +283,7 @@ func TestExportUnsupportedFormat(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Failed to read testdata: %v", err)
 	}
-	if err := os.WriteFile(jsonPath, jsonBytes, 0644); err != nil {
+	if err := os.WriteFile(jsonPath, jsonBytes, 0600); err != nil {
 		t.Fatalf("Failed to write temp file: %v", err)
 	}
 
@@ -308,7 +308,7 @@ func TestExportSchemaVersionWarning(t *testing.T) {
 	}
 	badVersion := string(jsonBytes)
 	badVersion = strings.ReplaceAll(badVersion, "\"2.0.0\"", "\"99.0.0\"")
-	if err := os.WriteFile(jsonPath, []byte(badVersion), 0644); err != nil {
+	if err := os.WriteFile(jsonPath, []byte(badVersion), 0600); err != nil {
 		t.Fatalf("Failed to write temp file: %v", err)
 	}
 
@@ -333,8 +333,3 @@ func TestVersionOutput(t *testing.T) {
 		t.Errorf("Expected version output to contain 'catnet', got: %s", out)
 	}
 }
-
-
-
-
-

@@ -166,6 +166,8 @@ homebrew_casks:
       name: homebrew-tap
       token: "{{ .Env.TAP_GITHUB_TOKEN }}"
     name: catnet
+    # Release candidates stay out of the package managers.
+    skip_upload: auto
     homepage: "https://github.com/catnet-io/catnet"
     description: "Scriptable network scanner CLI frontend. Part of the CatNet ecosystem"
     license: "MIT"
@@ -177,6 +179,8 @@ scoops:
       name: scoop-bucket
       token: "{{ .Env.TAP_GITHUB_TOKEN }}"
     name: catnet
+    # Release candidates stay out of the package managers.
+    skip_upload: auto
     homepage: "https://github.com/catnet-io/catnet"
     description: "Scriptable network scanner CLI frontend. Part of the CatNet ecosystem"
     license: "MIT"
