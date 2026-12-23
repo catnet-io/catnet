@@ -7,6 +7,8 @@
 
 Scriptable network scanner CLI. Part of the [CatNet ecosystem](https://github.com/catnet-io/engine).
 
+**Website and documentation:** [catnet-io.github.io](https://catnet-io.github.io/) ([command reference](https://catnet-io.github.io/docs/cli/), [recipes](https://catnet-io.github.io/docs/recipes/))
+
 ## Installation
 
 ### Homebrew (macOS / Linux)
