@@ -1,70 +1,85 @@
 # catnet
 
-[![CI](https://github.com/catnet-io/catnet/actions/workflows/ci.yml/badge.svg)](https://github.com/catnet-io/catnet/actions/workflows/ci.yml)
-[![Go Version](https://img.shields.io/github/go-mod/go-version/catnet-io/catnet)](https://golang.org/doc/go1.26)
 [![Release](https://img.shields.io/github/v/release/catnet-io/catnet)](https://github.com/catnet-io/catnet/releases)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+[![CI](https://github.com/catnet-io/catnet/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/catnet-io/catnet/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-Scriptable network scanner CLI. Part of the [CatNet ecosystem](https://github.com/catnet-io/engine).
+Find the live hosts on a network, see their open ports, hostnames, and MAC addresses, and export the
+results as JSON, CSV, or XML. One program for Linux, macOS, and Windows, with no administrator rights
+needed.
 
-## Installation
+**[Website](https://catnet-io.github.io/)** · **[Install](https://catnet-io.github.io/install/)** · **[Command reference](https://catnet-io.github.io/docs/cli/)** · **[Recipes](https://catnet-io.github.io/docs/recipes/)**
 
-### Homebrew (macOS / Linux)
+```console
+$ catnet scan 192.168.10.0/27
+  192.168.10.1  gateway.lab  02-42-AC-10-00-01  ALIVE  80, 443
+  192.168.10.12  nas.lab  02-42-AC-10-00-0C  ALIVE  22, 139, 445
+  192.168.10.20  web-01.lab  02-42-AC-10-00-14  ALIVE  22, 80, 443
+```
+
+*Excerpt: addresses that did not answer are also listed, as `DEAD`.*
+
+> [!IMPORTANT]
+> Scan only the hosts and networks you are explicitly authorized to test.
+
+## Install
+
+This README describes the latest release, 0.6.0. The [changelog](CHANGELOG.md) lists what is already in
+`develop` for the next one.
+
+**Homebrew**
+
 ```bash
 brew install catnet-io/tap/catnet
 ```
 
-### Scoop (Windows)
+**Scoop (Windows)**
+
 ```powershell
 scoop bucket add catnet https://github.com/catnet-io/scoop-bucket
 scoop install catnet
 ```
 
-### Binary Download
-Download pre-built binaries from [GitHub Releases](https://github.com/catnet-io/catnet/releases).
+**Go 1.26 or later**
 
-### From Source
 ```bash
 go install github.com/catnet-io/catnet/cmd/catnet@latest
 ```
 
-*Note: Chocolatey and Winget distribution support is planned for Phase 2.*
+**Download:** get the file for your system from [GitHub Releases](https://github.com/catnet-io/catnet/releases/latest)
+and compare it with `checksums.txt`. The programs are not signed yet, so macOS and Windows may block
+them: see [how to allow them](https://catnet-io.github.io/docs/install/).
 
+On Linux and macOS, version 0.6.0 needs the system's `ping` command. Minimal containers may not have it.
 
 ## Usage
 
-### Basic scan
 ```bash
-catnet scan 192.168.1.0/24
+catnet scan                                  # the networks you are connected to
+catnet scan 192.168.1.0/24 10.0.0.1-10       # networks, ranges, and single addresses
+catnet scan 192.168.1.0/24 --ports 22,8080   # choose the TCP ports
+catnet scan 192.168.1.0/24 --no-ports        # only find hosts
 ```
 
-### Multiple targets
+The default ports are 22, 80, 139, 443, 445, and 3389. Run `catnet scan --help` for concurrency and
+timeouts.
+
+### Use the results in scripts
+
+Results go to standard output. Progress and errors go to standard error.
+
 ```bash
-catnet scan 192.168.1.0/24,10.0.0.1-10
+catnet scan 192.168.1.0/24 --format json --quiet | jq -r '.devices[] | select(.isAlive) | .ip'
 ```
 
-### JSON output (for scripting)
+Save a scan, then convert it to CSV or XML:
+
 ```bash
-catnet scan 192.168.1.0/24 --format json | jq '.devices[] | select(.isAlive)'
+catnet scan 192.168.1.0/24 --format json --output scan.json
+catnet export scan.json --format csv --output scan.csv
 ```
 
-### Save and re-export
-```bash
-catnet scan 192.168.1.0/24 --format json -o result.json
-catnet export result.json --format csv -o result.csv
-```
-
-### Custom port scan
-```bash
-catnet scan 192.168.1.0/24 --ports 22,80,443,8080,3306
-```
-
-Default ports: `22, 80, 443, 139, 445, 3389`. Use `--no-ports` to skip port scanning entirely.
-
-### Quiet mode (scripts/CI)
-```bash
-catnet scan 192.168.1.0/24 --format json --quiet
-```
+In version 0.6.0, `scan --output` needs `--format json`, and `export` needs `--output`.
 
 ## Output Reference
 The JSON output contains the following structure:
@@ -86,6 +101,9 @@ Device fields:
 | `mac` | string | MAC address (if on local subnet) |
 | `openPorts` | array[int] | List of open ports discovered |
 
+Fields that guess the system and device type can also appear. The
+[output reference](https://catnet-io.github.io/docs/output/) describes every field.
+
 ## Exit Codes
 | Code | Description |
 |---|---|
@@ -94,18 +112,42 @@ Device fields:
 | `2` | Runtime error (engine failure or export failure) |
 | `130` | Interrupted (cancelled by signal, e.g., Ctrl+C) |
 
-## Ecosystem
+## Known limitations
 
-| | Repository | Role |
-|---|---|---|
-| ⚙️ | [catnet-io/engine](https://github.com/catnet-io/engine) | Shared Go scanning engine |
-| 💻 | [catnet-io/catnet](https://github.com/catnet-io/catnet) | CLI (This repository) |
-| 🖥️ | [catnet-io/app](https://github.com/catnet-io/app) | Desktop app |
-| 📟 | [catnet-io/tui](https://github.com/catnet-io/tui) | Terminal UI |
+CatNet is not at 1.0 yet. In version 0.6.0:
 
-## Development & Security (DevSecOps)
-- **Branching Policy**: `develop` is the main collaboration branch; `main` only accepts signed, automated PRs from `develop` created by `github-actions[bot]`.
-- **CI/CD**: Workflows validate builds, dependencies, and SAST on both `main` and `develop` branches.
+- Hosts that ignore pings show as `DEAD`, and their ports are not checked. Windows ignores pings by
+  default.
+- Targets are IPv4 addresses. IPv6, hostnames, and UDP ports are not supported.
+
+See the [full list](https://catnet-io.github.io/docs/limitations/), with the issue that tracks each one.
+
+## Development
+
+With Go 1.26.5 or later:
+
+```bash
+go build ./cmd/catnet
+go test ./...
+```
+
+This repository holds only the command line. Scanning lives in
+[`engine`](https://github.com/catnet-io/engine). See the [architecture](docs/architecture.md).
+
+## CatNet projects
+
+| Repository | What it is |
+|---|---|
+| [catnet](https://github.com/catnet-io/catnet) | Command line, for people and scripts |
+| [tui](https://github.com/catnet-io/tui) | Interactive terminal UI |
+| [app](https://github.com/catnet-io/app) | Desktop app |
+| [engine](https://github.com/catnet-io/engine) | Go library that does the scanning for all three |
+
+## Contributing and security
+
+- Read the [contributing guide](CONTRIBUTING.md). Pull requests go to `develop`.
+- Report vulnerabilities privately, as described in the [security policy](SECURITY.md).
 
 ## License
-MIT
+
+[MIT](LICENSE)
