@@ -63,11 +63,11 @@ func (h *HumanOutput) HandleEvent(event engine.ScanEvent, total int) {
 		if event.Device == nil {
 			return
 		}
-		
+
 		status := "DEAD"
 		colorStart := ""
 		colorEnd := ""
-		
+
 		if event.Device.IsAlive {
 			status = "ALIVE"
 			if !h.noColor {
@@ -103,7 +103,7 @@ func (h *HumanOutput) HandleEvent(event engine.ScanEvent, total int) {
 			fmt.Fprint(h.errOut, "\r                                        \r")
 		}
 
-		fmt.Fprintf(h.writer, "  %s\t%s\t%s\t%s%s%s\t%s\n", 
+		fmt.Fprintf(h.writer, "  %s\t%s\t%s\t%s%s%s\t%s\n",
 			event.Device.IP, hostname, mac, colorStart, status, colorEnd, ports)
 		_ = h.writer.Flush()
 

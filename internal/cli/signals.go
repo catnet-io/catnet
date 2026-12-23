@@ -9,10 +9,10 @@ import (
 )
 
 const (
-	ExitCodeSuccess     = 0
-	ExitCodeInputError  = 1
+	ExitCodeSuccess      = 0
+	ExitCodeInputError   = 1
 	ExitCodeRuntimeError = 2
-	ExitCodeInterrupted = 130
+	ExitCodeInterrupted  = 130
 )
 
 func WithCancelOnSignal(parent context.Context) (context.Context, context.CancelFunc) {
