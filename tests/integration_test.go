@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io/fs"
 	"net"
 	"os"
 	"os/exec"
@@ -351,7 +352,8 @@ func exitCode(t *testing.T, err error) int {
 func TestScanOutputFile(t *testing.T) {
 	for _, format := range []string{"human", "json"} {
 		t.Run(format, func(t *testing.T) {
-			path := filepath.Join(t.TempDir(), "result")
+			dir := t.TempDir()
+			path := filepath.Join(dir, "result")
 			out, err := execBinary("scan", "127.0.0.1", "--no-ports", "-q", "--format", format, "-o", path).Output()
 			if err != nil {
 				t.Fatalf("scan failed: %v", err)
@@ -359,7 +361,7 @@ func TestScanOutputFile(t *testing.T) {
 			if len(out) != 0 {
 				t.Errorf("Expected empty stdout, got: %s", out)
 			}
-			data, err := os.ReadFile(path)
+			data, err := fs.ReadFile(os.DirFS(dir), "result")
 			if err != nil {
 				t.Fatalf("Output file was not written: %v", err)
 			}
@@ -401,7 +403,8 @@ func TestInterruptedScanKeepsResults(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("Signal testing is unreliable on Windows")
 	}
-	path := filepath.Join(t.TempDir(), "partial.json")
+	dir := t.TempDir()
+	path := filepath.Join(dir, "partial.json")
 	// The first target answers at once, and the others keep the scan running.
 	cmd := execBinary("scan", "127.0.0.1,10.0.0.0/16", "--no-ports", "-q", "-t", "1",
 		"--ping-timeout", "10000", "--format", "json", "-o", path)
@@ -416,7 +419,7 @@ func TestInterruptedScanKeepsResults(t *testing.T) {
 		t.Errorf("Exit code = %d, want %d", code, cli.ExitCodeInterrupted)
 	}
 
-	data, err := os.ReadFile(path)
+	data, err := fs.ReadFile(os.DirFS(dir), "partial.json")
 	if err != nil {
 		t.Fatalf("Partial results were not written: %v", err)
 	}
