@@ -1,15 +1,16 @@
 package cli
 
 import (
-	"fmt"
+	"errors"
 	"os"
+	"path/filepath"
 	"strings"
 
 	"github.com/spf13/cobra"
 
 	"github.com/catnet-io/catnet/internal/cli/output"
+	"github.com/catnet-io/engine/pkg/coreerr"
 	"github.com/catnet-io/engine/pkg/engine"
-	"github.com/catnet-io/engine/pkg/exporter"
 	"github.com/catnet-io/engine/pkg/targets"
 )
 
@@ -82,73 +83,97 @@ var scanCmd = &cobra.Command{
 			cfg.DefaultPorts, _ = cmd.Flags().GetIntSlice("ports")
 		}
 
-		if cmd.Flags().Changed("threads") {
-			cfg.MaxThreads, _ = cmd.Flags().GetInt("threads")
+		cfg.MaxThreads, _ = cmd.Flags().GetInt("threads")
+		cfg.PingTimeoutMs, _ = cmd.Flags().GetInt("ping-timeout")
+		cfg.PortTimeoutMs, _ = cmd.Flags().GetInt("port-timeout")
+		if err := validateScanConfig(cfg); err != nil {
+			return err
 		}
-		if cmd.Flags().Changed("ping-timeout") {
-			cfg.PingTimeoutMs, _ = cmd.Flags().GetInt("ping-timeout")
-		}
-		if cmd.Flags().Changed("port-timeout") {
-			cfg.PortTimeoutMs, _ = cmd.Flags().GetInt("port-timeout")
-		}
-		cfg.Sanitize()
 
 		ctx, cancel := WithCancelOnSignal(cmd.Context())
 		defer cancel()
 
-		var eventHandler engine.EventCallback
-
-		switch format {
-		case "json":
-			handler := output.NewJSONOutput(scanQuiet)
-			eventHandler = func(e engine.ScanEvent) {
-				handler.HandleEvent(e, len(allIPs))
-			}
-		case "human":
-			handler := output.NewHumanOutput(noColor, scanQuiet)
-			eventHandler = func(e engine.ScanEvent) {
-				handler.HandleEvent(e, len(allIPs))
-			}
-		default:
+		if format != "json" && format != "human" {
 			return NewExitError(ExitCodeInputError, "Unsupported format '%s'. Use 'json' or 'human'.", format)
 		}
 
-		//nolint:staticcheck // engine.StartScan is deprecated but intentionally used per AGENTS.md
-		report, err := engine.StartScan(ctx, allIPs, cfg, eventHandler)
-
-		if err != nil {
-			if ctx.Err() != nil {
-				return NewExitError(ExitCodeInterrupted, "Scan cancelled")
-			}
-			return NewExitError(ExitCodeRuntimeError, "Scan failed: %v", err)
-		}
-
-		if format == "json" {
-			jsonBytes, err := exporter.ExportJSON(report)
+		// Open the file before scanning, so that a bad path fails at once.
+		out := cmd.OutOrStdout()
+		if scanOutput != "" {
+			file, err := os.OpenFile(filepath.Clean(scanOutput), os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0600)
 			if err != nil {
-				return NewExitError(ExitCodeRuntimeError, "Failed to encode JSON: %v", err)
+				return NewExitError(ExitCodeInputError, "Failed to open output file: %v", err)
 			}
+			defer file.Close()
+			out = file
+		}
 
-			if scanOutput != "" {
-				if err := os.WriteFile(scanOutput, jsonBytes, 0600); err != nil {
-					return NewExitError(ExitCodeRuntimeError, "Failed to write output file: %v", err)
-				}
-			} else {
-				fmt.Print(string(jsonBytes))
+		var handler interface {
+			HandleEvent(event engine.ScanEvent, total int)
+		}
+		if format == "json" {
+			handler = output.NewJSONOutput(scanQuiet)
+		} else {
+			handler = output.NewHumanOutput(out, noColor, scanQuiet)
+		}
+
+		//nolint:staticcheck // engine.StartScan is deprecated but intentionally used per AGENTS.md
+		report, scanErr := engine.StartScan(ctx, allIPs, cfg, func(e engine.ScanEvent) {
+			handler.HandleEvent(e, len(allIPs))
+		})
+
+		// An interrupted scan still returns the hosts found so far.
+		if format == "json" && report != nil {
+			if err := output.WriteJSON(out, report, scanErr != nil); err != nil {
+				return NewExitError(ExitCodeRuntimeError, "Failed to write JSON: %v", err)
 			}
 		}
 
+		if scanErr != nil {
+			if errors.Is(scanErr, coreerr.ErrCancelled) {
+				return NewExitError(ExitCodeInterrupted, "Scan cancelled, results are incomplete")
+			}
+			return NewExitError(ExitCodeRuntimeError, "Scan failed, results are incomplete: %v", scanErr)
+		}
 		return nil
 	},
+}
+
+const (
+	maxPort      = 65535
+	maxThreads   = 256
+	maxTimeoutMs = 10000
+)
+
+// validateScanConfig rejects values that the engine would otherwise replace.
+func validateScanConfig(cfg engine.ScanConfig) error {
+	for _, port := range cfg.DefaultPorts {
+		if port < 1 || port > maxPort {
+			return NewExitError(ExitCodeInputError, "Invalid port %d: use a number from 1 to %d.", port, maxPort)
+		}
+	}
+	for _, v := range []struct {
+		flag       string
+		value, max int
+	}{
+		{"--threads", cfg.MaxThreads, maxThreads},
+		{"--ping-timeout", cfg.PingTimeoutMs, maxTimeoutMs},
+		{"--port-timeout", cfg.PortTimeoutMs, maxTimeoutMs},
+	} {
+		if v.value < 1 || v.value > v.max {
+			return NewExitError(ExitCodeInputError, "Invalid value %d for %s: use a number from 1 to %d.", v.value, v.flag, v.max)
+		}
+	}
+	return nil
 }
 
 func init() {
 	rootCmd.AddCommand(scanCmd)
 	scanCmd.Flags().IntSliceP("ports", "p", []int{22, 80, 443, 139, 445, 3389}, "Ports to scan")
-	scanCmd.Flags().IntP("threads", "t", 64, "Max concurrent threads")
+	scanCmd.Flags().IntP("threads", "t", 64, "Concurrent hosts, from 1 to 256")
 	scanCmd.Flags().Int("ping-timeout", 1000, "Ping timeout in milliseconds")
 	scanCmd.Flags().Int("port-timeout", 500, "Port timeout in milliseconds")
-	scanCmd.Flags().StringP("output", "o", "", "Write JSON output to file instead of stdout")
+	scanCmd.Flags().StringP("output", "o", "", "Write results to file instead of stdout")
 	scanCmd.Flags().BoolP("quiet", "q", false, "Suppress progress output")
 	scanCmd.Flags().Bool("no-ports", false, "Skip port scanning entirely")
 	scanCmd.Flags().String("format", "human", "Output format: json, human")

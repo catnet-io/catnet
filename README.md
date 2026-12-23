@@ -90,6 +90,7 @@ The JSON output contains the following structure:
 | `endTime` | string | ISO 8601 timestamp when the scan completed |
 | `total` | int | Total number of IP addresses scanned |
 | `alive` | int | Total number of hosts found alive |
+| `incomplete` | boolean | Next version only: present and `true` when the scan was interrupted or timed out |
 | `devices` | array | List of scanned devices with their details |
 
 Device fields:
@@ -108,7 +109,7 @@ Fields that guess the system and device type can also appear. The
 | Code | Description |
 |---|---|
 | `0` | Success |
-| `1` | Input error (invalid targets or flags) |
+| `1` | Input error (invalid targets, flags or output path) |
 | `2` | Runtime error (engine failure or export failure) |
 | `130` | Interrupted (cancelled by signal, e.g., Ctrl+C) |
 
