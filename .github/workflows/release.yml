@@ -45,3 +45,12 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAP_GITHUB_TOKEN: ${{ secrets.TAP_GITHUB_TOKEN }}
+
+  test-packages:
+    name: Test packages
+    needs: goreleaser
+    permissions:
+      contents: read
+    uses: ./.github/workflows/test-packages.yml
+    with:
+      tag: ${{ github.ref_name }}
