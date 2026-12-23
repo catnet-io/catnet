@@ -5,9 +5,9 @@ import (
 )
 
 var rootCmd = &cobra.Command{
-	Use:   "catnet",
-	Short: "catnet — Network scanner CLI",
-	Long:  "catnet — Network scanner CLI",
+	Use:           "catnet",
+	Short:         "catnet — Network scanner CLI",
+	Long:          "catnet — Network scanner CLI",
 	SilenceErrors: true,
 	SilenceUsage:  true,
 }

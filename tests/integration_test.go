@@ -202,7 +202,7 @@ func TestExportXMLFromJSON(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Failed to read testdata: %v", err)
 	}
-	if err := os.WriteFile(jsonPath, jsonBytes, 0644); err != nil {
+	if err := os.WriteFile(jsonPath, jsonBytes, 0600); err != nil {
 		t.Fatalf("Failed to write temp file: %v", err)
 	}
 
@@ -231,7 +231,7 @@ func TestExportCSVFromJSON(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Failed to read testdata: %v", err)
 	}
-	if err := os.WriteFile(jsonPath, jsonBytes, 0644); err != nil {
+	if err := os.WriteFile(jsonPath, jsonBytes, 0600); err != nil {
 		t.Fatalf("Failed to write temp file: %v", err)
 	}
 
@@ -263,7 +263,7 @@ func TestExportInvalidInputFile(t *testing.T) {
 func TestExportInvalidJSON(t *testing.T) {
 	tmpDir := t.TempDir()
 	badPath := filepath.Join(tmpDir, "bad.json")
-	if err := os.WriteFile(badPath, []byte("{invalid json}"), 0644); err != nil {
+	if err := os.WriteFile(badPath, []byte("{invalid json}"), 0600); err != nil {
 		t.Fatalf("Failed to write temp file: %v", err)
 	}
 
@@ -286,7 +286,7 @@ func TestExportUnsupportedFormat(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Failed to read testdata: %v", err)
 	}
-	if err := os.WriteFile(jsonPath, jsonBytes, 0644); err != nil {
+	if err := os.WriteFile(jsonPath, jsonBytes, 0600); err != nil {
 		t.Fatalf("Failed to write temp file: %v", err)
 	}
 
@@ -311,7 +311,7 @@ func TestExportSchemaVersionWarning(t *testing.T) {
 	}
 	badVersion := string(jsonBytes)
 	badVersion = strings.ReplaceAll(badVersion, "\"2.0.0\"", "\"99.0.0\"")
-	if err := os.WriteFile(jsonPath, []byte(badVersion), 0644); err != nil {
+	if err := os.WriteFile(jsonPath, []byte(badVersion), 0600); err != nil {
 		t.Fatalf("Failed to write temp file: %v", err)
 	}
 
