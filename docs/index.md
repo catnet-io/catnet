@@ -56,7 +56,7 @@ go install github.com/catnet-io/catnet/cmd/catnet@latest
 | `--timeout` | — | (none) | Scan deadline (e.g. `30s`) |
 | `--no-ports` | — | `false` | ICMP ping sweep only |
 | `--format` | — | `human` | Output format: `human` or `json` |
-| `--output` | `-o` | (none) | Write scan output file with `0600` permissions (JSON format) |
+| `--output` | `-o` | (none) | Write results to a file with `0600` permissions |
 | `--quiet` | `-q` | `false` | Suppress progress output to stderr |
 | `--no-color` | — | `false` | Disable ANSI color codes |
 
