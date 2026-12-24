@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - `scan --skip-discovery` tests the ports of every target without checking first whether it is up.
 - Continuous integration runs the tests on Windows and macOS.
+- After a release, the published packages are downloaded and run on Linux, Windows and macOS, on x86_64 and arm64.
 
 ### Changed
 - Invalid ports, thread counts and timeouts now fail with exit code 1 instead of being accepted or silently replaced ([#103](https://github.com/catnet-io/catnet/issues/103)).
@@ -27,6 +28,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The GitHub Pages site in `docs/`. `docs/architecture.md` stays.
 
 ### Fixed
+- Color codes no longer appear as text in the classic Windows console, and the `NO_COLOR` variable turns colors off.
+- Unused addresses are no longer listed as alive when a router or a virtual network answers ARP for all of them.
 - Hosts that ignore ping, such as Windows by default, are found through TCP connections and, on Linux and Windows, the neighbour table. Scans also work when the `ping` program is missing.
 - IPv6 targets fail with a clear error instead of being reported as dead, and XML exports include open ports.
 - `catnet export` writes the converted data to stdout instead of stderr, so redirects and pipes work ([#100](https://github.com/catnet-io/catnet/issues/100)).

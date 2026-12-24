@@ -23,22 +23,20 @@ type HumanOutput struct {
 }
 
 // NewHumanOutput writes the result table to out. Colors are used only when out
-// is a terminal.
+// is a terminal that shows them and the NO_COLOR variable is not set.
 func NewHumanOutput(out io.Writer, noColor, quiet bool) *HumanOutput {
-	if !isTerminal(out) {
-		noColor = true
-	}
+	noColor = noColor || os.Getenv("NO_COLOR") != "" || !supportsColor(out)
 
 	return newHumanOutputWithWriters(out, os.Stderr, noColor, quiet)
 }
 
-func isTerminal(w io.Writer) bool {
+func supportsColor(w io.Writer) bool {
 	f, ok := w.(*os.File)
 	if !ok {
 		return false
 	}
 	fi, err := f.Stat()
-	return err == nil && fi.Mode()&os.ModeCharDevice != 0
+	return err == nil && fi.Mode()&os.ModeCharDevice != 0 && enableColor(f)
 }
 
 func newHumanOutputWithWriters(out, errOut io.Writer, noColor, quiet bool) *HumanOutput {
