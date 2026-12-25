@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- Release candidates can be installed with Homebrew and Scoop, as the separate package `catnet-beta`. It moves to the final version when that comes out. `catnet` still receives only final versions.
 - `scan --skip-discovery` tests the ports of every target without checking first whether it is up.
 - Continuous integration runs the tests on Windows and macOS.
 - After a release, the published packages are downloaded and run on Linux, Windows and macOS, on x86_64 and arm64.
@@ -21,7 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - Invalid ports, thread counts and timeouts now fail with exit code 1 instead of being accepted or silently replaced ([#103](https://github.com/catnet-io/catnet/issues/103)).
 - CI: jobs run with the minimum token permissions, tools are pinned to exact versions, and unformatted code or a drop below the minimum test coverage fails the build.
-- Releases: a tag is refused when it is not SemVer, is not on `main`, or has no changelog section. Release candidates are marked as pre-releases and stay out of Homebrew and Scoop.
+- Releases: a tag is refused when it is not SemVer, is not on `main`, or has no changelog section. Release candidates are marked as pre-releases.
 - The website and user documentation moved to [catnet-io.github.io](https://catnet-io.github.io/).
 
 ### Removed
