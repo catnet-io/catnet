@@ -56,12 +56,21 @@ On Linux and macOS, version 0.6.0 needs the system's `ping` command. Minimal con
 
 [0.7.0-rc.2](https://github.com/catnet-io/catnet/releases/tag/v0.7.0-rc.2) is a release candidate. It finds
 hosts that ignore pings, works without the `ping` command, and keeps the results of an interrupted JSON
-scan. The [changelog](CHANGELOG.md) has the full list. Homebrew and Scoop do not have it, so download it
-or use Go:
+scan. The [changelog](CHANGELOG.md) has the full list. In Homebrew and Scoop, candidates come in a
+separate package, `catnet-beta`, which moves to the final version when that comes out. Uninstall `catnet`
+before you install it, because both use the same command name.
 
 ```bash
-go install github.com/catnet-io/catnet/cmd/catnet@v0.7.0-rc.2
+brew install catnet-io/tap/catnet-beta                                # Homebrew
+go install github.com/catnet-io/catnet/cmd/catnet@v0.7.0-rc.2         # Go
 ```
+
+```powershell
+scoop bucket add catnet https://github.com/catnet-io/scoop-bucket     # Scoop
+scoop install catnet-beta
+```
+
+You can also [download it](https://github.com/catnet-io/catnet/releases/tag/v0.7.0-rc.2).
 
 Found a problem? [Open an issue](https://github.com/catnet-io/catnet/issues/new).
 
