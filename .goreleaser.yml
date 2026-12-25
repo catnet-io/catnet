@@ -105,20 +105,20 @@ release:
 
     ### Installation
     {{ if .Prerelease }}
-    This is a release candidate for testing. It is not published to Homebrew or Scoop:
-    download a file below or use `go install`.
-    {{ else }}
+    This is a release candidate for testing. In Homebrew and Scoop its package is `catnet-beta`,
+    which replaces `catnet`: uninstall one before you install the other.
+    {{ end }}
     **Homebrew (macOS / Linux):**
     ```bash
-    brew install catnet-io/tap/catnet
+    brew install catnet-io/tap/catnet{{ if .Prerelease }}-beta{{ end }}
     ```
 
     **Scoop (Windows):**
     ```powershell
     scoop bucket add catnet https://github.com/catnet-io/scoop-bucket
-    scoop install catnet
+    scoop install catnet{{ if .Prerelease }}-beta{{ end }}
     ```
-    {{ end }}
+
     **Pre-built Binary (Linux / macOS):**
     ```bash
     curl -sSL https://github.com/catnet-io/catnet/releases/download/{{ .Tag }}/catnet_Linux_x86_64.tar.gz \
@@ -169,12 +169,31 @@ homebrew_casks:
       name: homebrew-tap
       token: "{{ .Env.TAP_GITHUB_TOKEN }}"
     name: catnet
-    # Release candidates stay out of the package managers.
+    # Final versions only.
     skip_upload: auto
     homepage: "https://github.com/catnet-io/catnet"
     description: "Scriptable network scanner CLI frontend. Part of the CatNet ecosystem"
     license: "MIT"
     directory: Casks
+    conflicts:
+      - cask: catnet-beta
+
+  - repository:
+      owner: catnet-io
+      name: homebrew-tap
+      token: "{{ .Env.TAP_GITHUB_TOKEN }}"
+    name: catnet-beta
+    # The newest version, candidate or final. See scripts/is-newest-release.sh.
+    skip_upload: '{{ if eq .Env.IS_NEWEST_RELEASE "true" }}false{{ else }}true{{ end }}'
+    homepage: "https://github.com/catnet-io/catnet"
+    description: "Scriptable network scanner CLI frontend. Part of the CatNet ecosystem (beta channel)"
+    license: "MIT"
+    directory: Casks
+    # The command keeps its name, so scripts work in both channels.
+    binaries:
+      - catnet
+    conflicts:
+      - cask: catnet
 
 scoops:
   - repository:
@@ -182,9 +201,19 @@ scoops:
       name: scoop-bucket
       token: "{{ .Env.TAP_GITHUB_TOKEN }}"
     name: catnet
-    # Release candidates stay out of the package managers.
+    # Final versions only.
     skip_upload: auto
     homepage: "https://github.com/catnet-io/catnet"
     description: "Scriptable network scanner CLI frontend. Part of the CatNet ecosystem"
     license: "MIT"
 
+  - repository:
+      owner: catnet-io
+      name: scoop-bucket
+      token: "{{ .Env.TAP_GITHUB_TOKEN }}"
+    name: catnet-beta
+    # The newest version, candidate or final. See scripts/is-newest-release.sh.
+    skip_upload: '{{ if eq .Env.IS_NEWEST_RELEASE "true" }}false{{ else }}true{{ end }}'
+    homepage: "https://github.com/catnet-io/catnet"
+    description: "Scriptable network scanner CLI frontend. Part of the CatNet ecosystem (beta channel)"
+    license: "MIT"
