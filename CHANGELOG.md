@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- `catnet --version` (or `-v`) prints the version information, the same output as `catnet version` ([#105](https://github.com/catnet-io/catnet/issues/105)).
 - Release candidates can be installed with Homebrew and Scoop, as the separate package `catnet-beta`. It moves to the final version when that comes out. `catnet` still receives only final versions.
 - `scan --skip-discovery` tests the ports of every target without checking first whether it is up.
 - Continuous integration runs the tests on Windows and macOS.
